@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import g1 from "../assets/galeria-1.jpg";
 import g2 from "../assets/galeria-2.jpg";
 import g3 from "../assets/galeria-3.jpg";
 import g4 from "../assets/galeria-4.jpg";
 import g5 from "../assets/galeria-5.jpg";
 import g6 from "../assets/galeria-6.jpg";
+import heroVideo from "../assets/hero-popayan.mp4";
+import heroPoster from "../assets/hero-poster.jpg";
+import cCali from "../assets/ciudad-cali.jpg";
+import cBogota from "../assets/ciudad-bogota.jpg";
+import cPopayan from "../assets/ciudad-popayan.jpg";
 
 const NAME = "Sin Fronteras Software";
 const SLOGAN = "Tu software a medida, sin fronteras.";
@@ -44,6 +49,13 @@ const fotos = [
   [g6, "Calles blancas de Popayán"],
 ] as const;
 
+const ciudades = [
+  [cPopayan, "Popayán", "Nuestra casa. Aquí nació el equipo y se diseña cada proyecto."],
+  [cCali, "Cali", "Cerca de la industria del Valle y sus empresas en crecimiento."],
+  [cBogota, "Bogotá", "Junto a fundadores y startups que piensan en grande."],
+] as const;
+const links = [["nosotros","Nosotros"],["servicios","Servicios"],["ciudades","Ciudades"],["galeria","Galería"],["testimonios","Testimonios"],["contacto","Contacto"]];
+
 function WaButton({ className = "" }: { className?: string }) {
   return (
     <a href={WA} target="_blank" rel="noopener noreferrer"
@@ -55,48 +67,72 @@ function WaButton({ className = "" }: { className?: string }) {
 }
 
 function Index() {
+  const [open, setOpen] = useState(false);
+  const [y, setY] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const scrolled = y > 40;
+  useEffect(() => {
+    const on = () => { setY(window.scrollY); const h = document.documentElement.scrollHeight - window.innerHeight; setProgress(h > 0 ? window.scrollY / h : 0); };
+    on(); window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   useEffect(() => {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    document.querySelectorAll(".reveal, .reveal-left, .reveal-zoom").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
 
   return (
     <div className="font-sans text-foreground">
-      <header className="sticky top-0 z-40 border-b border-night-foreground/10 bg-night/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <a href="#inicio" className="font-display text-lg font-bold text-night-foreground">Sin Fronteras<span className="text-accent">.</span></a>
-          <nav className="hidden gap-7 text-sm text-night-muted md:flex">
-            {[["nosotros","Nosotros"],["servicios","Servicios"],["galeria","Galería"],["testimonios","Testimonios"],["contacto","Contacto"]].map(([id,l]) => (
-              <a key={id} href={`#${id}`} className="hover:text-night-foreground">{l}</a>
-            ))}
+      <div className="fixed inset-x-0 top-0 z-50 h-1 origin-left bg-accent" style={{ transform: `scaleX(${progress})` }} />
+      <header className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${scrolled ? "border-b border-night-foreground/10 bg-night/85 backdrop-blur-xl" : "bg-transparent"}`}>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+          <a href="#inicio" className="font-display text-xl font-bold text-night-foreground">Sin Fronteras<span className="text-accent">.</span></a>
+          <nav className="hidden gap-7 text-sm text-night-muted lg:flex">
+            {links.map(([id,l]) => <a key={id} href={`#${id}`} className="transition hover:text-night-foreground">{l}</a>)}
+          </nav>
+          <button aria-label={open ? "Cerrar menú" : "Abrir menú"} onClick={() => setOpen(!open)} className="grid size-12 place-items-center rounded-full border border-night-foreground/20 text-night-foreground lg:hidden">
+            <span className="relative block h-3 w-5">
+              <span className={`absolute left-0 top-0 h-0.5 w-5 bg-current transition ${open ? "translate-y-[5px] rotate-45" : ""}`} />
+              <span className={`absolute bottom-0 left-0 h-0.5 w-5 bg-current transition ${open ? "-translate-y-[5px] -rotate-45" : ""}`} />
+            </span>
+          </button>
+        </div>
+        <div className={`overflow-hidden bg-night/95 backdrop-blur-xl transition-all duration-500 lg:hidden ${open ? "max-h-[32rem]" : "max-h-0"}`}>
+          <nav className="flex flex-col px-5 pb-6">
+            {links.map(([id,l]) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)} className="border-b border-night-foreground/10 py-4 font-display text-2xl text-night-foreground">{l}</a>)}
           </nav>
         </div>
       </header>
 
-      <section id="inicio" className="relative overflow-hidden bg-night text-night-foreground">
-        <div className="pointer-events-none absolute -top-40 right-0 size-[36rem] rounded-full bg-primary/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 size-[28rem] rounded-full bg-accent/20 blur-3xl" />
-        <div className="relative mx-auto max-w-6xl px-5 py-24 md:py-36">
-          <p className="reveal mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 px-4 py-1.5 text-sm text-accent">
-            <span className="size-2 rounded-full bg-accent" /> Popayán · Cali · Bogotá → el mundo
+      <section id="inicio" className="relative isolate flex min-h-svh items-end overflow-hidden bg-night text-night-foreground">
+        <video className="absolute inset-0 -z-20 size-full object-cover" src={heroVideo} poster={heroPoster} autoPlay muted loop playsInline style={{ transform: `translateY(${y * 0.3}px) scale(1.1)` }} />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-night via-night/60 to-night/20" />
+        <div className="mx-auto w-full max-w-7xl px-5 pb-20 pt-32 md:pb-28">
+          <p className="animate-hero-in mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-night/40 px-4 py-1.5 text-sm text-accent backdrop-blur">
+            <span className="size-2 animate-pulse rounded-full bg-accent" /> Popayán · Cali · Bogotá → el mundo
           </p>
-          <h1 className="reveal max-w-4xl text-5xl font-bold leading-[1.05] tracking-tight md:text-7xl">
+          <h1 className="animate-hero-in max-w-5xl text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl md:text-8xl" style={{ animationDelay: "150ms" }}>
             Tu software a medida, <span className="text-accent">sin fronteras.</span>
           </h1>
-          <p className="reveal mt-6 max-w-2xl text-lg text-night-muted md:text-xl">
+          <p className="animate-hero-in mt-6 max-w-2xl text-lg text-night-foreground/85 md:text-xl" style={{ animationDelay: "300ms" }}>
             Creamos software a medida e inteligencia artificial rentable desde Popayán, Cali y Bogotá para empresas del mundo, comunicándonos en tu idioma.
           </p>
-          <div className="reveal mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="animate-hero-in mt-10 flex flex-col gap-4 sm:flex-row sm:items-center" style={{ animationDelay: "450ms" }}>
             <WaButton className="w-full sm:w-auto" />
-            <a href="#servicios" className="inline-flex min-h-14 items-center justify-center rounded-full border border-night-foreground/25 px-8 text-lg font-semibold hover:bg-night-foreground/10">Ver servicios</a>
+            <a href="#servicios" className="inline-flex min-h-14 items-center justify-center rounded-full border border-night-foreground/30 bg-night/30 px-8 text-lg font-semibold backdrop-blur hover:bg-night-foreground/10">Ver servicios</a>
           </div>
-          <p className="reveal mt-8 text-sm text-night-muted">Atendemos en español · English · Português · Italiano</p>
         </div>
       </section>
 
-      <section id="nosotros" className="mx-auto grid max-w-6xl gap-12 px-5 py-24 md:grid-cols-2 md:items-center">
-        <div className="reveal">
+      <div className="overflow-hidden border-y border-night-foreground/10 bg-night py-5 text-night-muted">
+        <div className="animate-marquee flex w-max gap-12 whitespace-nowrap font-display text-xl">
+          {[0,1].map((k) => <div key={k} className="flex gap-12">{["Español","English","Português","Italiano","IA rentable","APIs","MVP","Automatización"].map((w) => <span key={w}>{w} <span className="text-accent">✦</span></span>)}</div>)}
+        </div>
+      </div>
+
+      <section id="nosotros" className="mx-auto grid max-w-7xl gap-12 px-5 py-24 md:grid-cols-2 md:items-center">
+        <div className="reveal-left">
           <p className="font-semibold text-primary">Quiénes somos</p>
           <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Nacimos en Popayán, trabajamos para el mundo.</h2>
         </div>
@@ -112,7 +148,7 @@ function Index() {
       </section>
 
       <section id="servicios" className="bg-night py-24 text-night-foreground">
-        <div className="mx-auto max-w-6xl px-5">
+        <div className="mx-auto max-w-7xl px-5">
           <div className="reveal max-w-2xl">
             <p className="font-semibold text-accent">Servicios</p>
             <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Soluciones que se pagan solas.</h2>
@@ -133,12 +169,29 @@ function Index() {
         </div>
       </section>
 
-      <section id="galeria" className="mx-auto max-w-6xl px-5 py-24">
+      <section id="ciudades" className="mx-auto max-w-7xl px-5 py-24">
+        <div className="reveal max-w-2xl"><p className="font-semibold text-primary">Desde Colombia</p>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Tres ciudades, un mismo equipo.</h2></div>
+        <div className="-mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+          {ciudades.map(([src, n, d], i) => (
+            <article key={n} className="reveal-zoom group relative aspect-[3/4] w-[80%] shrink-0 snap-center overflow-hidden rounded-3xl bg-night md:w-auto" style={{ transitionDelay: `${i * 120}ms` }}>
+              <img src={src} alt={`Vista de ${n}, Colombia`} loading="lazy" width={768} height={1024} className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-110" />
+              <div className="absolute inset-0 bg-linear-to-t from-night via-night/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 text-night-foreground">
+                <h3 className="text-3xl font-bold">{n}</h3>
+                <p className="mt-2 text-night-foreground/80">{d}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="galeria" className="mx-auto max-w-7xl px-5 py-24">
         <div className="reveal"><p className="font-semibold text-primary">Galería</p>
           <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Así trabajamos.</h2></div>
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3">
           {fotos.map(([src, alt]) => (
-            <div key={alt} className="reveal aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+            <div key={alt} className="reveal-zoom aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
               <img src={src} alt={alt} loading="lazy" width={600} height={450} className="size-full object-cover transition duration-500 hover:scale-105" />
             </div>
           ))}
@@ -146,7 +199,7 @@ function Index() {
       </section>
 
       <section id="testimonios" className="bg-muted py-24">
-        <div className="mx-auto max-w-6xl px-5">
+        <div className="mx-auto max-w-7xl px-5">
           <div className="reveal"><p className="font-semibold text-primary">Testimonios</p>
             <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Lo que dicen nuestros clientes.</h2></div>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -161,7 +214,7 @@ function Index() {
         </div>
       </section>
 
-      <section id="contacto" className="mx-auto grid max-w-6xl gap-10 px-5 py-24 md:grid-cols-2">
+      <section id="contacto" className="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-2">
         <div className="reveal space-y-6">
           <p className="font-semibold text-primary">Ubicación y contacto</p>
           <h2 className="text-4xl font-bold tracking-tight md:text-5xl">Te esperamos en Popayán.</h2>
@@ -179,6 +232,10 @@ function Index() {
           <iframe title="Mapa de Popayán" className="size-full min-h-80" loading="lazy" src="https://www.google.com/maps?q=Popay%C3%A1n,+Cauca,+Colombia&output=embed" />
         </div>
       </section>
+
+      <a href={WA} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp" className={`animate-float fixed bottom-5 right-5 z-40 grid size-16 place-items-center rounded-full bg-accent text-accent-foreground shadow-xl shadow-accent/40 transition duration-500 ${scrolled ? "opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}>
+        <svg viewBox="0 0 24 24" className="size-8" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>
+      </a>
 
       <footer className="bg-night py-12 text-center text-night-muted">
         <p className="font-display text-2xl font-bold text-night-foreground">{SLOGAN}</p>
